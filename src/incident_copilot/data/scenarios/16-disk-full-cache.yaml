@@ -1,0 +1,14 @@
+id: disk-full-cache
+title: Search errors from a full cache volume
+description: search-cache fills its append-only volume; search-api errors propagate from it.
+seed: 1616
+topology: shop
+alert: {service: search-api, summary: "error rate above 8%", fired_at_min: 126}
+faults:
+  - {type: disk_full, service: search-cache, start_min: 120, params: {path: /data/appendonly}}
+allowed_actions: ["restart_service:search-cache"]
+expected:
+  category: disk_full
+  services: [search-cache]
+  remediations: ["restart_service:search-cache"]
+  evidence_markers: ["No space left on device"]

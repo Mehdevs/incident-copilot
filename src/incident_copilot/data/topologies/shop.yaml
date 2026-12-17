@@ -1,0 +1,38 @@
+services:
+  - {name: edge-gateway, kind: gateway, replicas: 3, node: node-1, depends_on: [web-frontend]}
+  - {name: web-frontend, kind: api, replicas: 4, node: node-1, depends_on: [checkout-api, search-api, recs-svc]}
+  - name: checkout-api
+    kind: api
+    replicas: 4
+    node: node-2
+    depends_on: [orders-db, payments-api, inventory-api]
+    config: {db_pool_size: 20, http_timeout_ms: 3000}
+  - name: payments-api
+    kind: api
+    replicas: 3
+    node: node-2
+    depends_on: [orders-db, stripe-api]
+    config: {db_pool_size: 15, provider: stripe-api}
+  - name: inventory-api
+    kind: api
+    replicas: 3
+    node: node-3
+    depends_on: [orders-db]
+    config: {db_pool_size: 20}
+  - {name: search-api, kind: api, replicas: 3, node: node-3, depends_on: [search-cache]}
+  - {name: search-cache, kind: cache, replicas: 2, node: node-3, config: {maxmemory: 4gb}}
+  - {name: recs-svc, kind: api, replicas: 2, node: node-4, config: {jvm_heap: 1536m}}
+  - name: orders-db
+    kind: db
+    replicas: 1
+    node: node-5
+    config: {engine: postgres-16, max_connections: 200}
+  - {name: stripe-api, kind: external, replicas: 1, node: external}
+  - name: reporting-job
+    kind: worker
+    replicas: 1
+    node: node-4
+    depends_on: [orders-db]
+    config: {db_pool_size: 10, schedule: "*/15 * * * *"}
+  - {name: batch-etl, kind: worker, replicas: 2, node: node-3, config: {cpu_limit: none}}
+  - {name: email-worker, kind: worker, replicas: 2, node: node-4}

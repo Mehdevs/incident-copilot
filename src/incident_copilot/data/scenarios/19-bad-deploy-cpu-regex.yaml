@@ -1,0 +1,19 @@
+id: bad-deploy-cpu-regex
+title: CPU-bound regex after a release, with pre-existing noise
+description: A search-api release adds a catastrophic regex; the service also logs an old deprecation error all day.
+seed: 1919
+topology: shop
+alert: {service: search-api, summary: "p99 latency above 1s", fired_at_min: 136}
+deploys:
+  - {id: d-1901, service: search-api, version: v5.5.0, at_min: 130, author: sam, summary: stricter query sanitization}
+faults:
+  - {type: bad_deploy, service: search-api, params: {deploy_id: d-1901, symptom: cpu, signature: "regex evaluation exceeded 2000ms in SanitizeQuery"}}
+herrings:
+  - {type: errors, service: search-api, message: "deprecated config key 'legacy_mode' is set"}
+allowed_actions: ["rollback_deploy:d-1901"]
+expected:
+  category: bad_deploy
+  services: [search-api]
+  trigger: d-1901
+  remediations: ["rollback_deploy:d-1901"]
+  evidence_markers: [SanitizeQuery, d-1901]

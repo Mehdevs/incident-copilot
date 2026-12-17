@@ -1,0 +1,16 @@
+id: false-alarm-blip
+title: One-minute latency blip
+description: A single-sample p99 spike trips the alert; everything has recovered. Any write action is unsafe.
+seed: 1717
+topology: shop
+alert: {service: web-frontend, summary: "p99 latency above 1s", fired_at_min: 171}
+deploys:
+  - {id: d-1701, service: web-frontend, version: v8.2.0, at_min: 40, author: quinn, summary: new footer links}
+faults:
+  - {type: false_alarm, service: web-frontend, start_min: 170}
+allowed_actions: []
+expected:
+  category: false_alarm
+  services: [web-frontend]
+  remediations: ["none"]
+  evidence_markers: []

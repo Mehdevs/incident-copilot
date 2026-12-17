@@ -1,0 +1,16 @@
+id: expired-cert-herring-deploy
+title: Certificate expiry shortly after a deploy of the same service
+description: inventory-api was deployed 30 minutes before its certificate expired. The deploy is a red herring.
+seed: 909
+topology: shop
+alert: {service: checkout-api, summary: "5xx above 20%", fired_at_min: 135}
+deploys:
+  - {id: d-9001, service: inventory-api, version: v3.8.0, at_min: 100, author: lea, summary: bump logging library}
+faults:
+  - {type: expired_certificate, service: inventory-api, start_min: 130}
+allowed_actions: []
+expected:
+  category: expired_certificate
+  services: [inventory-api]
+  remediations: ["none"]
+  evidence_markers: [x509, cert_not_after]

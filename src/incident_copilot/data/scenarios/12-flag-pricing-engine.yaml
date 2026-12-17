@@ -1,0 +1,18 @@
+id: flag-pricing-engine
+title: Pricing engine flag flipped to 100%
+description: new_pricing_engine was enabled for everyone and fails for baskets without a tax region.
+seed: 1212
+topology: shop
+alert: {service: checkout-api, summary: "5xx above 5%", fired_at_min: 120}
+flags:
+  - {name: new_pricing_engine, service: checkout-api, enabled: true, rollout_pct: 100, changed_at_min: 115, changed_by: carol, description: route pricing through pricing v2}
+  - {name: dark_mode, service: web-frontend, enabled: true, description: UI theme}
+faults:
+  - {type: flag_misconfiguration, service: checkout-api, params: {flag: new_pricing_engine, signature: "PricingV2Error: missing tax region for basket"}}
+allowed_actions: ["toggle_flag:new_pricing_engine"]
+expected:
+  category: flag_misconfiguration
+  services: [checkout-api]
+  trigger: new_pricing_engine
+  remediations: ["toggle_flag:new_pricing_engine"]
+  evidence_markers: [PricingV2Error, new_pricing_engine]

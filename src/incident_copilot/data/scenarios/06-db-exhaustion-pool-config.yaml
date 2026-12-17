@@ -1,0 +1,17 @@
+id: db-exhaustion-pool-config
+title: Checkout timeouts from a pool size change elsewhere
+description: payments-api raises its pool to 180 connections and starves orders-db; checkout-api alerts first.
+seed: 606
+topology: shop
+alert: {service: checkout-api, summary: "p99 latency above 3s and 5xx above 5%", fired_at_min: 118}
+deploys:
+  - {id: d-6200, service: payments-api, version: v6.0.3, at_min: 110, author: jade, summary: raise db pool for black friday, config_changes: {db_pool_size: 180}}
+faults:
+  - {type: db_connection_exhaustion, service: orders-db, params: {culprit: payments-api, deploy_id: d-6200}}
+allowed_actions: ["rollback_deploy:d-6200"]
+expected:
+  category: db_connection_exhaustion
+  services: [payments-api]
+  trigger: d-6200
+  remediations: ["rollback_deploy:d-6200"]
+  evidence_markers: ["acquiring connection", "payments-api=", "db_pool_size: 180"]

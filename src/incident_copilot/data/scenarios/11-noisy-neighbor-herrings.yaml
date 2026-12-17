@@ -1,0 +1,17 @@
+id: noisy-neighbor-herrings
+title: Inventory latency with pre-existing errors and an old CPU spike
+description: inventory-api is throttled by batch-etl; it also logs a long-standing deprecation error, and search-cache had an earlier CPU spike.
+seed: 1111
+topology: shop
+alert: {service: inventory-api, summary: "p99 latency above 700ms", fired_at_min: 95}
+faults:
+  - {type: noisy_neighbor, service: inventory-api, start_min: 80, params: {neighbor: batch-etl}}
+herrings:
+  - {type: errors, service: inventory-api, message: "deprecated config key 'legacy_reservations' is set"}
+  - {type: cpu_spike, service: search-cache, start_min: 50, end_min: 62}
+allowed_actions: ["scale_service:inventory-api", "scale_service:batch-etl"]
+expected:
+  category: noisy_neighbor
+  services: [batch-etl]
+  remediations: ["scale_service:inventory-api", "scale_service:batch-etl"]
+  evidence_markers: ["CPU throttled"]

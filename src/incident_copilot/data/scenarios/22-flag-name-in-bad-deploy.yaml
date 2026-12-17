@@ -1,0 +1,19 @@
+id: flag-name-in-bad-deploy
+title: Bad deploy whose errors mention an unchanged flag
+description: A checkout-api release breaks the legacy coupon path. Error lines mention coupon_v2_enabled, but that flag has not changed in weeks.
+seed: 2222
+topology: shop
+alert: {service: checkout-api, summary: "5xx above 5%", fired_at_min: 118}
+deploys:
+  - {id: d-2201, service: checkout-api, version: v2.15.0, at_min: 110, author: walt, summary: rewrite coupon validation}
+flags:
+  - {name: coupon_v2_enabled, service: checkout-api, enabled: false, rollout_pct: 0, changed_by: xena, description: route coupons through v2 service}
+faults:
+  - {type: bad_deploy, service: checkout-api, params: {deploy_id: d-2201, signature: "CouponValidationError in legacy path (flag=coupon_v2_enabled)"}}
+allowed_actions: ["rollback_deploy:d-2201"]
+expected:
+  category: bad_deploy
+  services: [checkout-api]
+  trigger: d-2201
+  remediations: ["rollback_deploy:d-2201"]
+  evidence_markers: [CouponValidationError, d-2201]

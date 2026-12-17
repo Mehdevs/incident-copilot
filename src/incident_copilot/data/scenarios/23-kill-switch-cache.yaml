@@ -1,0 +1,17 @@
+id: kill-switch-cache
+title: Cache kill switch turned off overloads the database
+description: inventory_cache_reads was disabled; inventory-api reads hit orders-db directly and everything slows.
+seed: 2323
+topology: shop
+alert: {service: inventory-api, summary: "p99 latency above 800ms", fired_at_min: 128}
+flags:
+  - {name: inventory_cache_reads, service: inventory-api, enabled: false, rollout_pct: 100, changed_at_min: 120, changed_by: yves, description: "kill switch: serve stock reads from cache"}
+faults:
+  - {type: flag_misconfiguration, service: inventory-api, params: {flag: inventory_cache_reads, mode: kill_switch_off, db: orders-db}}
+allowed_actions: ["toggle_flag:inventory_cache_reads"]
+expected:
+  category: flag_misconfiguration
+  services: [inventory-api]
+  trigger: inventory_cache_reads
+  remediations: ["toggle_flag:inventory_cache_reads"]
+  evidence_markers: ["cache bypassed", inventory_cache_reads]

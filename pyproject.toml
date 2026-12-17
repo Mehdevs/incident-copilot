@@ -1,0 +1,40 @@
+[build-system]
+requires = ["hatchling>=1.24"]
+build-backend = "hatchling.build"
+
+[project]
+name = "incident-copilot"
+version = "0.1.0"
+description = "Tool-calling SRE agent that investigates simulated production incidents, with an offline evaluation suite."
+readme = "README.md"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "Mehdi Sraïeb" }]
+requires-python = ">=3.11"
+dependencies = [
+    "pydantic>=2.6",
+    "pyyaml>=6.0",
+]
+
+[project.optional-dependencies]
+llm = ["anthropic>=2.20"]
+dev = ["pytest>=8.0", "ruff>=0.6"]
+
+[project.scripts]
+incident-copilot = "incident_copilot.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/incident_copilot"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 120
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]

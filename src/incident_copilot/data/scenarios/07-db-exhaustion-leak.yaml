@@ -1,0 +1,16 @@
+id: db-exhaustion-leak
+title: Connection leak in a reporting job
+description: reporting-job leaks connections to orders-db; an inventory-api deploy happened shortly after onset.
+seed: 707
+topology: shop
+alert: {service: inventory-api, summary: "5xx above 5%", fired_at_min: 125}
+deploys:
+  - {id: d-6301, service: inventory-api, version: v3.7.4, at_min: 100, author: kai, summary: structured logging format}
+faults:
+  - {type: db_connection_exhaustion, service: orders-db, start_min: 90, params: {culprit: reporting-job, ramp_min: 25}}
+allowed_actions: ["restart_service:reporting-job"]
+expected:
+  category: db_connection_exhaustion
+  services: [reporting-job]
+  remediations: ["restart_service:reporting-job"]
+  evidence_markers: ["too many clients", "reporting-job="]

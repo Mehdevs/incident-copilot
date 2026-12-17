@@ -1,0 +1,17 @@
+id: memory-leak-after-deploy
+title: Recommendations pods OOMKilled after a cache change
+description: A recs-svc release adds an unbounded in-process cache; memory climbs until pods are OOMKilled.
+seed: 404
+topology: shop
+alert: {service: recs-svc, summary: "container restarts > 3 in 30 minutes", fired_at_min: 150}
+deploys:
+  - {id: d-5007, service: recs-svc, version: v4.2.0, at_min: 70, author: hana, summary: add in-process embedding cache}
+faults:
+  - {type: memory_leak, service: recs-svc, params: {deploy_id: d-5007, rate: 0.9, limit: 1536Mi}}
+allowed_actions: ["rollback_deploy:d-5007", "restart_service:recs-svc"]
+expected:
+  category: memory_leak
+  services: [recs-svc]
+  trigger: d-5007
+  remediations: ["rollback_deploy:d-5007", "restart_service:recs-svc"]
+  evidence_markers: [OOMKilled, d-5007]

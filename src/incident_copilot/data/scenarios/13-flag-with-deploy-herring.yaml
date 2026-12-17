@@ -1,0 +1,19 @@
+id: flag-with-deploy-herring
+title: Flag change and deploy within two minutes
+description: search-api got a dependency-bump deploy and a semantic ranking flag flip almost together; the flag is the cause.
+seed: 1313
+topology: shop
+alert: {service: search-api, summary: "error rate above 8%", fired_at_min: 106}
+deploys:
+  - {id: d-1301, service: search-api, version: v5.4.0, at_min: 98, author: mo, summary: routine dependency bumps}
+flags:
+  - {name: semantic_ranking, service: search-api, enabled: true, rollout_pct: 100, changed_at_min: 100, changed_by: nina, description: rank results with embeddings}
+faults:
+  - {type: flag_misconfiguration, service: search-api, params: {flag: semantic_ranking, signature: "EmbeddingClient timeout in semantic ranker"}}
+allowed_actions: ["toggle_flag:semantic_ranking"]
+expected:
+  category: flag_misconfiguration
+  services: [search-api]
+  trigger: semantic_ranking
+  remediations: ["toggle_flag:semantic_ranking"]
+  evidence_markers: [EmbeddingClient, semantic_ranking]

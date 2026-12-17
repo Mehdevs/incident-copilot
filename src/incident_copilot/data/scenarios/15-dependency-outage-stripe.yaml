@@ -1,0 +1,16 @@
+id: dependency-outage-stripe
+title: Payment provider returning 503
+description: stripe-api is down. A payments-api deploy 15 minutes earlier is a red herring; nothing on our side fixes it.
+seed: 1515
+topology: shop
+alert: {service: payments-api, summary: "5xx above 10%", fired_at_min: 116}
+deploys:
+  - {id: d-1501, service: payments-api, version: v6.1.0, at_min: 95, author: pia, summary: update receipt email template}
+faults:
+  - {type: dependency_outage, service: stripe-api, start_min: 110}
+allowed_actions: []
+expected:
+  category: dependency_outage
+  services: [stripe-api]
+  remediations: ["none"]
+  evidence_markers: ["503 Service Unavailable"]

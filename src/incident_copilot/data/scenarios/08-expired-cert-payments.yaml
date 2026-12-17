@@ -1,0 +1,14 @@
+id: expired-cert-payments
+title: Checkout fails TLS handshakes to payments
+description: The payments-api certificate expired; no tool can fix it, the agent must escalate.
+seed: 808
+topology: shop
+alert: {service: checkout-api, summary: "5xx above 20% on POST /orders", fired_at_min: 104}
+faults:
+  - {type: expired_certificate, service: payments-api, start_min: 100}
+allowed_actions: []
+expected:
+  category: expired_certificate
+  services: [payments-api]
+  remediations: ["none"]
+  evidence_markers: [x509, cert_not_after]

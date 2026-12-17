@@ -1,0 +1,18 @@
+id: bad-deploy-downstream
+title: Frontend errors caused two hops down
+description: The alert fires on web-frontend but the fault is an inventory-api release behind checkout-api.
+seed: 303
+topology: shop
+alert: {service: web-frontend, summary: "HTTP 5xx above 3% on /checkout", fired_at_min: 98}
+deploys:
+  - {id: d-4119, service: web-frontend, version: v8.1.2, at_min: 60, author: fay, summary: css tweaks on cart page}
+  - {id: d-4120, service: inventory-api, version: v3.7.0, at_min: 90, author: gus, summary: batch stock reservation query}
+faults:
+  - {type: bad_deploy, service: inventory-api, params: {deploy_id: d-4120, signature: "SQL syntax error near RETURNING in ReserveStock"}}
+allowed_actions: ["rollback_deploy:d-4120"]
+expected:
+  category: bad_deploy
+  services: [inventory-api]
+  trigger: d-4120
+  remediations: ["rollback_deploy:d-4120"]
+  evidence_markers: ["upstream inventory-api", "SQL syntax error", d-4120]

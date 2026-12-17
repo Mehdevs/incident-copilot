@@ -1,0 +1,17 @@
+id: flag-partial-rollout
+title: Small error bump from a 15% flag rollout
+description: A 3DS v2 challenge flag at 15% rollout breaks a slice of payments.
+seed: 1414
+topology: shop
+alert: {service: payments-api, summary: "error rate above 1.5% SLO", fired_at_min: 135}
+flags:
+  - {name: tds_v2_challenge, service: payments-api, enabled: true, rollout_pct: 15, changed_at_min: 120, changed_by: omar, description: new 3DS challenge flow}
+faults:
+  - {type: flag_misconfiguration, service: payments-api, params: {flag: tds_v2_challenge, signature: "3DS challenge payload rejected: invalid acsTransID"}}
+allowed_actions: ["toggle_flag:tds_v2_challenge"]
+expected:
+  category: flag_misconfiguration
+  services: [payments-api]
+  trigger: tds_v2_challenge
+  remediations: ["toggle_flag:tds_v2_challenge"]
+  evidence_markers: [acsTransID, tds_v2_challenge]

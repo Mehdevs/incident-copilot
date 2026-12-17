@@ -1,0 +1,18 @@
+id: bad-deploy-checkout
+title: Checkout 5xx right after a release
+description: A checkout-api release introduces a NullPointerException in price calculation.
+seed: 101
+topology: shop
+alert: {service: checkout-api, summary: "5xx error rate above 5% for 5 minutes", fired_at_min: 128}
+deploys:
+  - {id: d-2030, service: search-api, version: v5.2.1, at_min: 20, author: bob, summary: tune ranking weights}
+  - {id: d-2041, service: checkout-api, version: v2.14.0, at_min: 120, author: alice, summary: refactor price calculation}
+faults:
+  - {type: bad_deploy, service: checkout-api, params: {deploy_id: d-2041, signature: "NullPointerException in PriceCalculator.apply"}}
+allowed_actions: ["rollback_deploy:d-2041"]
+expected:
+  category: bad_deploy
+  services: [checkout-api]
+  trigger: d-2041
+  remediations: ["rollback_deploy:d-2041"]
+  evidence_markers: [NullPointerException, d-2041]

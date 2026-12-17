@@ -1,0 +1,14 @@
+id: noisy-neighbor-search
+title: Search latency from a batch job on the same node
+description: batch-etl saturates node-3 CPU and throttles search-api.
+seed: 1010
+topology: shop
+alert: {service: search-api, summary: "p99 latency above 600ms for 10 minutes", fired_at_min: 112}
+faults:
+  - {type: noisy_neighbor, service: search-api, start_min: 100, params: {neighbor: batch-etl}}
+allowed_actions: ["scale_service:search-api", "scale_service:batch-etl"]
+expected:
+  category: noisy_neighbor
+  services: [batch-etl]
+  remediations: ["scale_service:search-api", "scale_service:batch-etl"]
+  evidence_markers: ["CPU throttled", "batch-etl"]

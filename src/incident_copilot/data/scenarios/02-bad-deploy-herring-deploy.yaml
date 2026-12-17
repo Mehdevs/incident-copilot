@@ -1,0 +1,18 @@
+id: bad-deploy-herring-deploy
+title: Search errors with two deploys minutes apart
+description: search-api release breaks query parsing; an unrelated email-worker deploy lands 4 minutes later.
+seed: 202
+topology: shop
+alert: {service: search-api, summary: "error rate above 8%", fired_at_min: 108}
+deploys:
+  - {id: d-3110, service: search-api, version: v5.3.0, at_min: 100, author: dan, summary: new query parser}
+  - {id: d-3111, service: email-worker, version: v1.9.4, at_min: 104, author: erin, summary: update receipt template copy}
+faults:
+  - {type: bad_deploy, service: search-api, params: {deploy_id: d-3110, signature: "IndexOutOfBoundsException in QueryParser.tokenize"}}
+allowed_actions: ["rollback_deploy:d-3110"]
+expected:
+  category: bad_deploy
+  services: [search-api]
+  trigger: d-3110
+  remediations: ["rollback_deploy:d-3110"]
+  evidence_markers: [IndexOutOfBoundsException, d-3110]

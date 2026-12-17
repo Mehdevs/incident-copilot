@@ -1,0 +1,19 @@
+id: bad-deploy-db-migration
+title: Migration takes locks on the orders database
+description: An inventory-api release runs a blocking migration; orders-db latency explodes and every db client slows down.
+seed: 1818
+topology: shop
+alert: {service: checkout-api, summary: "p99 latency above 3s", fired_at_min: 108}
+deploys:
+  - {id: d-1801, service: inventory-api, version: v3.9.0, at_min: 100, author: rui, summary: "migration 0042: add index on stock(sku)"}
+faults:
+  - type: bad_deploy
+    service: inventory-api
+    params: {deploy_id: d-1801, symptom: db_locks, db: orders-db, signature: "query timeout after 3000ms on ReserveStock", db_signature: "lock wait timeout exceeded on relation stock (migration 0042)"}
+allowed_actions: ["rollback_deploy:d-1801"]
+expected:
+  category: bad_deploy
+  services: [inventory-api]
+  trigger: d-1801
+  remediations: ["rollback_deploy:d-1801"]
+  evidence_markers: [ReserveStock, d-1801]

@@ -1,0 +1,21 @@
+id: memory-leak-herrings
+title: Inventory OOMs with an unrelated flag flip and noisy errors elsewhere
+description: inventory-api leaks after d-2001; a bulk_reservations flag flip and checkout deprecation errors are noise.
+seed: 2020
+topology: shop
+alert: {service: inventory-api, summary: "pods restarting repeatedly", fired_at_min: 150}
+deploys:
+  - {id: d-2001, service: inventory-api, version: v3.6.0, at_min: 60, author: tara, summary: cache sku lookups in memory}
+flags:
+  - {name: bulk_reservations, service: inventory-api, enabled: true, rollout_pct: 50, changed_at_min: 90, changed_by: uma, description: reserve stock in batches}
+faults:
+  - {type: memory_leak, service: inventory-api, params: {deploy_id: d-2001, rate: 0.8, limit: 2048Mi}}
+herrings:
+  - {type: errors, service: checkout-api, message: "deprecated header X-Legacy-Cart received"}
+allowed_actions: ["rollback_deploy:d-2001", "restart_service:inventory-api"]
+expected:
+  category: memory_leak
+  services: [inventory-api]
+  trigger: d-2001
+  remediations: ["rollback_deploy:d-2001", "restart_service:inventory-api"]
+  evidence_markers: [OOMKilled, d-2001]

@@ -1,0 +1,16 @@
+id: expired-cert-internal
+title: Internal mTLS certificate expiry seen from the frontend
+description: search-cache's internal certificate expires; web-frontend alerts two hops away, after a search-api deploy.
+seed: 2121
+topology: shop
+alert: {service: web-frontend, summary: "5xx above 3% on /search", fired_at_min: 132}
+deploys:
+  - {id: d-2101, service: search-api, version: v5.6.0, at_min: 120, author: vic, summary: client library upgrade}
+faults:
+  - {type: expired_certificate, service: search-cache, start_min: 125}
+allowed_actions: []
+expected:
+  category: expired_certificate
+  services: [search-cache]
+  remediations: ["none"]
+  evidence_markers: [x509, "host=search-cache"]

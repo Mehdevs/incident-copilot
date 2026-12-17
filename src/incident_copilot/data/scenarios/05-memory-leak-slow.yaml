@@ -1,0 +1,16 @@
+id: memory-leak-slow
+title: Slow leak in a worker with an unrelated deploy nearby
+description: email-worker leaks slowly over hours with no deploy; a recs-svc deploy lands shortly before the alert.
+seed: 505
+topology: shop
+alert: {service: email-worker, summary: "container restarted (OOMKilled)", fired_at_min: 168}
+deploys:
+  - {id: d-5101, service: recs-svc, version: v4.2.1, at_min: 150, author: ivan, summary: tweak model threshold}
+faults:
+  - {type: memory_leak, service: email-worker, start_min: 20, params: {rate: 0.32, limit: 1024Mi}}
+allowed_actions: ["restart_service:email-worker"]
+expected:
+  category: memory_leak
+  services: [email-worker]
+  remediations: ["restart_service:email-worker"]
+  evidence_markers: [OOMKilled]
