@@ -1,0 +1,41 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+          cache: pip
+      - name: Install
+        run: python -m pip install -e ".[dev]"
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+      - name: Tests
+        run: pytest
+      - name: Offline eval (deterministic mock model)
+        run: |
+          incident-copilot eval --model mock --out results/mock.json --audit-dir runs --min-pass-rate 0.9
+          incident-copilot eval --model naive --out results/naive.json --audit-dir runs --summary-only
+          incident-copilot report results/mock.json results/naive.json >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload eval artifacts
+        if: matrix.python-version == '3.13'
+        uses: actions/upload-artifact@v4
+        with:
+          name: eval-results
+          path: |
+            results/
+            runs/
